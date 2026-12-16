@@ -11,6 +11,13 @@ class StorePeminjamanRequest extends FormRequest
         return $this->user() && $this->user()->role === 'admin';
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'catatan' => $this->catatan ? strip_tags((string) $this->catatan) : null,
+        ]);
+    }
+
     public function rules(): array
     {
         return [

@@ -9,6 +9,13 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'name' => strip_tags((string) $this->name),
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *

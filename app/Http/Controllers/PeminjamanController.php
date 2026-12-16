@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PeminjamanController extends Controller
 {
@@ -65,7 +66,7 @@ class PeminjamanController extends Controller
                 $tglJatuhTempo = $tglPinjam->copy()->addDays((int) $request->lama_pinjam);
 
                 $peminjaman = Peminjaman::create([
-                    'kode_peminjaman' => 'TRX-' . now()->format('YmdHis'),
+                    'kode_peminjaman' => 'TRX-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4)),
                     'anggota_id' => $anggota->id,
                     'tanggal_pinjam' => $tglPinjam->toDateString(),
                     'tanggal_jatuh_tempo' => $tglJatuhTempo->toDateString(),
@@ -169,7 +170,7 @@ class PeminjamanController extends Controller
                 }
 
                 $peminjaman = Peminjaman::create([
-                    'kode_peminjaman' => 'TRX-' . now()->format('YmdHis'),
+                    'kode_peminjaman' => 'TRX-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4)),
                     'anggota_id' => $anggota->id,
                     'tanggal_pinjam' => now()->toDateString(),
                     'tanggal_jatuh_tempo' => now()->addDays(7)->toDateString(),

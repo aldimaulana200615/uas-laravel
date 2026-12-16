@@ -30,8 +30,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/peminjaman', [PeminjamanController::class, 'indexAdmin'])->name('peminjaman.index');
     Route::get('/peminjaman/create', [PeminjamanController::class, 'createAdmin'])->name('peminjaman.create');
-    Route::post('/peminjaman', [PeminjamanController::class, 'storeAdmin'])->name('peminjaman.store');
-    Route::patch('/peminjaman/{peminjaman}/kembalikan', [PeminjamanController::class, 'kembalikan'])->name('peminjaman.kembalikan');
+    Route::post('/peminjaman', [PeminjamanController::class, 'storeAdmin'])
+        ->middleware('throttle:30,1')
+        ->name('peminjaman.store');
+    Route::patch('/peminjaman/{peminjaman}/kembalikan', [PeminjamanController::class, 'kembalikan'])
+        ->middleware('throttle:30,1')
+        ->name('peminjaman.kembalikan');
 });
 
 // Group Route Khusus Role ANGGOTA
@@ -39,7 +43,9 @@ Route::middleware(['auth', 'role:anggota'])->prefix('anggota')->name('anggota.')
     Route::get('/dashboard', [DashboardController::class, 'anggota'])->name('dashboard');
     Route::get('/katalog', [BukuController::class, 'katalogAnggota'])->name('katalog');
     Route::get('/peminjaman', [PeminjamanController::class, 'indexAnggota'])->name('peminjaman.index');
-    Route::post('/peminjaman', [PeminjamanController::class, 'storeAnggota'])->name('peminjaman.store');
+    Route::post('/peminjaman', [PeminjamanController::class, 'storeAnggota'])
+        ->middleware('throttle:15,1')
+        ->name('peminjaman.store');
 });
 
 Route::middleware('auth')->group(function () {
