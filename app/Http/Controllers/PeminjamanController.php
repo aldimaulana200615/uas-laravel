@@ -46,7 +46,6 @@ class PeminjamanController extends Controller
             return back()->with('error', 'Anggota berstatus nonaktif dan tidak dapat meminjam buku.');
         }
 
-        // Hitung jumlah buku yang masih aktif dipinjam anggota tersebut
         $sedangDipinjam = DB::table('detail_peminjaman')
             ->join('peminjaman', 'detail_peminjaman.peminjaman_id', '=', 'peminjaman.id')
             ->where('peminjaman.anggota_id', $anggota->id)
@@ -84,8 +83,6 @@ class PeminjamanController extends Controller
 
                     $peminjaman->buku()->attach($buku->id, [
                         'jumlah' => 1,
-                        'status' => 'dipinjam',
-                        'denda' => 0,
                     ]);
 
                     $buku->decrement('stok', 1);
@@ -115,12 +112,6 @@ class PeminjamanController extends Controller
             foreach ($peminjaman->buku as $buku) {
                 $qty = $buku->pivot->jumlah;
                 $buku->increment('stok', $qty);
-
-                $peminjaman->buku()->updateExistingPivot($buku->id, [
-                    'status' => 'dikembalikan',
-                    'tanggal_kembali' => $hariIni->toDateString(),
-                    'denda' => 0,
-                ]);
             }
 
             $peminjaman->update([
@@ -189,8 +180,6 @@ class PeminjamanController extends Controller
 
                 $peminjaman->buku()->attach($buku->id, [
                     'jumlah' => 1,
-                    'status' => 'dipinjam',
-                    'denda' => 0,
                 ]);
 
                 $buku->decrement('stok', 1);
