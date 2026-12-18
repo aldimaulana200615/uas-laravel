@@ -32,6 +32,7 @@ class StoreBukuRequest extends FormRequest
             'tahun_terbit' => ['required', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
             'stok' => ['required', 'integer', 'min:0'],
             'deskripsi' => ['nullable', 'string'],
+            'sampul' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ];
     }
 }

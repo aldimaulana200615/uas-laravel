@@ -80,6 +80,89 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Widget Buku Terbaru via RESTful API -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Koleksi Buku Terbaru (via REST API)</h2>
+                        <p class="text-xs text-slate-500">Data dimuat secara dinamis dari endpoint <code>/api/v1/buku</code></p>
+                    </div>
+                    <button id="btn-refresh-api" type="button"
+                            class="px-3 py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">
+                        Muat Ulang
+                    </button>
+                </div>
+
+                <!-- Indikator Loading -->
+                <div id="api-loading" class="py-6 text-center text-sm text-slate-500">
+                    Memuat data dari API...
+                </div>
+
+                <!-- Penanganan Error -->
+                <div id="api-error" class="hidden p-4 rounded-xl bg-rose-50 text-rose-700 text-sm font-medium"></div>
+
+                <!-- Kontainer Daftar Buku -->
+                <div id="api-buku-list" class="hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
         </div>
     </div>
+
+    <script>
+        async function loadBukuTerbaru() {
+            const loading = document.getElementById('api-loading');
+            const errorBox = document.getElementById('api-error');
+            const list = document.getElementById('api-buku-list');
+
+            loading.classList.remove('hidden');
+            errorBox.classList.add('hidden');
+            list.classList.add('hidden');
+            list.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/v1/buku?per_page=3', {
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Gagal memuat API (HTTP ${response.status})`);
+                }
+
+                const result = await response.json();
+                const items = result.data || [];
+
+                if (items.length === 0) {
+                    list.innerHTML = '<p class="text-sm text-slate-400 col-span-full text-center py-4">Belum ada data buku.</p>';
+                } else {
+                    items.forEach(buku => {
+                        const stokBadge = buku.stok > 0
+                            ? `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-700">Stok: ${buku.stok}</span>`
+                            : `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">Habis</span>`;
+
+                        list.innerHTML += `
+                            <div class="p-4 rounded-xl border border-slate-200 hover:border-indigo-300 transition bg-slate-50/50">
+                                <div class="flex items-start justify-between gap-2 mb-1">
+                                    <span class="text-xs font-mono font-semibold text-indigo-700">${buku.kode_buku}</span>
+                                    ${stokBadge}
+                                </div>
+                                <h3 class="font-bold text-slate-900 text-sm line-clamp-1">${buku.judul}</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">${buku.penulis} &bull; ${buku.tahun_terbit}</p>
+                                <p class="text-[11px] text-slate-400 mt-2">${buku.kategori?.nama_kategori ?? '-'}</p>
+                            </div>
+                        `;
+                    });
+                }
+
+                list.classList.remove('hidden');
+            } catch (err) {
+                errorBox.textContent = err.message || 'Terjadi kesalahan saat menghubungi API.';
+                errorBox.classList.remove('hidden');
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadBukuTerbaru);
+        document.getElementById('btn-refresh-api').addEventListener('click', loadBukuTerbaru);
+    </script>
 </x-app-layout>

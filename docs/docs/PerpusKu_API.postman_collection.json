@@ -1,0 +1,114 @@
+{
+  "info": {
+    "name": "PerpusKu RESTful API (v1)",
+    "description": "Koleksi endpoint RESTful API Sistem Perpustakaan Digital PerpusKu menggunakan Laravel Sanctum.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth - Login (Get Token)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@perpusku.test\",\n  \"password\": \"password\"\n}"
+        },
+        "url": "{{base_url}}/login"
+      }
+    },
+    {
+      "name": "2. Buku - Daftar Buku (Pagination & Search)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{base_url}}/buku?per_page=5&search="
+      }
+    },
+    {
+      "name": "3. Buku - Detail Buku",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{base_url}}/buku/1"
+      }
+    },
+    {
+      "name": "4. Buku - Tambah Buku (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kode_buku\": \"BK-API-01\",\n  \"judul\": \"Mastering Laravel 11 API\",\n  \"penulis\": \"Aldi Maulana\",\n  \"kategori_id\": 1,\n  \"penerbit_id\": 1,\n  \"tahun_terbit\": 2026,\n  \"stok\": 10,\n  \"deskripsi\": \"Panduan praktis RESTful API dengan Sanctum\"\n}"
+        },
+        "url": "{{base_url}}/buku"
+      }
+    },
+    {
+      "name": "5. Buku - Update Buku (Admin)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kode_buku\": \"BK-API-01\",\n  \"judul\": \"Mastering Laravel 11 API (Edisi Revisi)\",\n  \"penulis\": \"Aldi Maulana\",\n  \"kategori_id\": 1,\n  \"penerbit_id\": 1,\n  \"tahun_terbit\": 2026,\n  \"stok\": 15,\n  \"deskripsi\": \"Edisi terbaru\"\n}"
+        },
+        "url": "{{base_url}}/buku/1"
+      }
+    },
+    {
+      "name": "6. Buku - Hapus Buku (Admin)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{base_url}}/buku/1"
+      }
+    },
+    {
+      "name": "7. Peminjaman - Pinjam Buku (Aturan Bisnis)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"buku_id\": 1\n}"
+        },
+        "url": "{{base_url}}/peminjaman"
+      }
+    },
+    {
+      "name": "8. Auth - Logout (Revoke Token)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{base_url}}/logout"
+      }
+    }
+  ]
+}

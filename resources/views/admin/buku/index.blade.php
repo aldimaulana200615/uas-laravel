@@ -31,6 +31,7 @@
                     <table class="w-full text-sm text-left">
                         <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
                             <tr>
+                                <th class="px-5 py-3">Sampul</th>
                                 <th class="px-5 py-3">Kode</th>
                                 <th class="px-5 py-3">Judul & Penulis</th>
                                 <th class="px-5 py-3">Kategori</th>
@@ -43,6 +44,16 @@
                         <tbody class="divide-y divide-slate-100">
                             @forelse($buku as $item)
                                 <tr class="hover:bg-slate-50">
+                                    <td class="px-5 py-3.5">
+                                        @if($item->sampul)
+                                            <img src="{{ asset('storage/' . $item->sampul) }}" alt="Sampul {{ $item->judul }}"
+                                                 class="h-14 w-10 object-cover rounded-lg border border-slate-200 shadow-sm">
+                                        @else
+                                            <div class="h-14 w-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 font-medium text-center leading-tight">
+                                                No Cover
+                                            </div>
+                                        @endif
+                                    </td>
                                     <td class="px-5 py-3.5 font-mono font-semibold text-indigo-700">{{ $item->kode_buku }}</td>
                                     <td class="px-5 py-3.5">
                                         <p class="font-bold text-slate-900">{{ $item->judul }}</p>
@@ -67,7 +78,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-5 py-8 text-center text-slate-400">Belum ada data buku.</td>
+                                    <td colspan="8" class="px-5 py-8 text-center text-slate-400">Belum ada data buku.</td>
                                 </tr>
                             @endforelse
                         </tbody>

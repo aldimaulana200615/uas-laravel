@@ -7,7 +7,7 @@
                     <p class="text-sm text-slate-500">Lengkapi informasi detail buku untuk ditambahkan ke katalog.</p>
                 </div>
 
-                <form method="POST" action="{{ route('admin.buku.store') }}" class="space-y-4">
+                <form method="POST" action="{{ route('admin.buku.store') }}" enctype="multipart/form-data" class="space-y-4">
                     @csrf
 
                     <div class="grid sm:grid-cols-2 gap-4">
@@ -72,6 +72,13 @@
                         <label class="block text-sm font-medium text-slate-700 mb-1">Deskripsi Singkat</label>
                         <textarea name="deskripsi" rows="3" class="w-full rounded-xl border-slate-300 text-sm">{{ old('deskripsi') }}</textarea>
                         @error('deskripsi') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="sampul" class="block text-sm font-medium text-slate-700 mb-1">Sampul Buku (JPG/PNG, maks. 2 MB)</label>
+                        <input type="file" name="sampul" id="sampul" accept=".jpg,.jpeg,.png"
+                               class="block w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                        @error('sampul') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">

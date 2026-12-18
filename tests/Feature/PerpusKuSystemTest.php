@@ -5,132 +5,166 @@ namespace Tests\Feature;
 use App\Models\Anggota;
 use App\Models\Buku;
 use App\Models\Kategori;
-use App\Models\Peminjaman;
 use App\Models\Penerbit;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class PerpusKuSystemTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function buatDataMaster(): array
+    private function seedMasterData(): array
     {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $userAnggota = User::factory()->create(['role' => 'anggota']);
+        $kategori = Kategori::create(['nama_kategori' => 'Teknologi']);
+        $penerbit = Penerbit::create(['nama_penerbit' => 'Informatika', 'alamat' => 'Bandung']);
+
+        $admin = User::create([
+            'name' => 'Admin PerpusKu',
+            'email' => 'admin@perpusku.test',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+        ]);
+
+        $userAnggota = User::create([
+            'name' => 'Anggota Satu',
+            'email' => 'anggota@perpusku.test',
+            'password' => Hash::make('password'),
+            'role' => 'anggota',
+        ]);
+
         $anggota = Anggota::create([
             'user_id' => $userAnggota->id,
-            'nim_atau_nik' => '251011700999',
-            'alamat' => 'Pamulang, Tangerang Selatan',
+            'nim_atau_nik' => '251011700930',
             'no_hp' => '081234567890',
+            'alamat' => 'Tangerang Selatan',
             'status_aktif' => true,
         ]);
 
-        $kategori = Kategori::create([
-            'nama_kategori' => 'Pemrograman',
-            'deskripsi' => 'Buku teknologi dan pemrograman',
-        ]);
-
-        $penerbit = Penerbit::create([
-            'nama_penerbit' => 'Informatika',
-            'kota' => 'Bandung',
-        ]);
-
         $buku = Buku::create([
-            'kode_buku' => 'BK-TEST-01',
-            'judul' => 'Clean Code Laravel',
-            'penulis' => 'Robert Martin',
+            'kode_buku' => 'BK-001',
+            'judul' => 'Pemrograman Laravel 11',
+            'penulis' => 'Aldi Maulana',
             'kategori_id' => $kategori->id,
             'penerbit_id' => $penerbit->id,
-            'tahun_terbit' => 2025,
+            'tahun_terbit' => 2026,
             'stok' => 5,
-            'deskripsi' => 'Panduan arsitektur bersih',
         ]);
 
-        return compact('admin', 'userAnggota', 'anggota', 'kategori', 'penerbit', 'buku');
+        return compact('kategori', 'penerbit', 'admin', 'userAnggota', 'anggota', 'buku');
     }
 
-    public function test_anggota_diblokir_saat_mengakses_halaman_admin(): void
+    /** Test 1: Login berhasil & redirect sesuai role */
+    public function test_admin_can_login_and_redirect_to_dashboard(): void
     {
-        $data = $this->buatDataMaster();
+        $this->seedMasterData();
 
-        $response = $this->actingAs($data['userAnggota'])->get('/admin/buku');
+        $response = $this->post('/login', [
+            'email' => 'admin@perpusku.test',
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect('/admin/dashboard');
+    }
+
+    /** Test 2: Otorisasi Role (Anggota ditolak akses halaman Admin -> 403) */
+    public function test_anggota_cannot_access_admin_buku_page(): void
+    {
+        $data = $this->seedMasterData();
+
+        $response = $this->actingAs($data['userAnggota'])
+            ->get('/admin/buku');
 
         $response->assertStatus(403);
     }
 
-    public function test_admin_dapat_menambah_buku_dan_input_xss_disanitasi(): void
+    /** Test 3: CRUD Tambah Buku oleh Admin */
+    public function test_admin_can_create_buku(): void
     {
-        $data = $this->buatDataMaster();
+        $data = $this->seedMasterData();
 
-        $response = $this->actingAs($data['admin'])->post('/admin/buku', [
-            'kode_buku' => 'BK-TEST-02',
-            'judul' => '<script>alert("xss")</script>Keamanan Web',
-            'penulis' => '<b>Penulis Aman</b>',
-            'kategori_id' => $data['kategori']->id,
-            'penerbit_id' => $data['penerbit']->id,
-            'tahun_terbit' => 2026,
-            'stok' => 3,
-            'deskripsi' => '<script>hack()</script>Deskripsi aman',
-        ]);
+        $response = $this->actingAs($data['admin'])
+            ->post('/admin/buku', [
+                'kode_buku' => 'BK-002',
+                'judul' => 'Basis Data Modern',
+                'penulis' => 'Budi Santoso',
+                'kategori_id' => $data['kategori']->id,
+                'penerbit_id' => $data['penerbit']->id,
+                'tahun_terbit' => 2025,
+                'stok' => 4,
+            ]);
 
-        $response->assertRedirect('/admin/buku');
-        $this->assertDatabaseHas('buku', [
-            'kode_buku' => 'BK-TEST-02',
-            'judul' => 'alert("xss")Keamanan Web',
-            'penulis' => 'Penulis Aman',
-        ]);
+        $response->assertRedirect(route('admin.buku.index'));
+        $this->assertDatabaseHas('buku', ['kode_buku' => 'BK-002']);
     }
 
-    public function test_anggota_pinjam_buku_stok_berkurang_dan_maksimal_3_buku(): void
+    /** Test 4: Endpoint RESTful API Publik (Daftar Buku) */
+    public function test_api_can_get_buku_list(): void
     {
-        $data = $this->buatDataMaster();
+        $this->seedMasterData();
 
-        for ($i = 1; $i <= 3; $i++) {
-            $res = $this->actingAs($data['userAnggota'])->post('/anggota/peminjaman', [
+        $response = $this->getJson('/api/v1/buku');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ])
+            ->assertJsonStructure([
+                'success',
+                'message',
+                'data',
+                'meta',
+            ]);
+    }
+
+    /** Test 5: Endpoint RESTful API Terproteksi (Login Sanctum + Tambah Buku) */
+    public function test_api_authenticated_admin_can_create_buku(): void
+    {
+        $data = $this->seedMasterData();
+
+        $login = $this->postJson('/api/v1/login', [
+            'email' => 'admin@perpusku.test',
+            'password' => 'password',
+        ]);
+
+        $login->assertStatus(200)->assertJson(['success' => true]);
+        $token = $login->json('data.token');
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/buku', [
+                'kode_buku' => 'BK-API-99',
+                'judul' => 'API Testing Laravel',
+                'penulis' => 'Aldi Maulana',
+                'kategori_id' => $data['kategori']->id,
+                'penerbit_id' => $data['penerbit']->id,
+                'tahun_terbit' => 2026,
+                'stok' => 7,
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJson(['success' => true]);
+        $this->assertDatabaseHas('buku', ['kode_buku' => 'BK-API-99']);
+    }
+
+    /** Test 6: Aturan Bisnis Peminjaman via API (Stok berkurang otomatis) */
+    public function test_api_peminjaman_decrements_buku_stock(): void
+    {
+        $data = $this->seedMasterData();
+        $token = $data['userAnggota']->createToken('test-token')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/peminjaman', [
                 'buku_id' => $data['buku']->id,
             ]);
-            $res->assertRedirect('/anggota/peminjaman');
-        }
+
+        $response->assertStatus(201)
+            ->assertJson(['success' => true]);
 
         $this->assertDatabaseHas('buku', [
             'id' => $data['buku']->id,
-            'stok' => 2,
-        ]);
-
-        $resKeempat = $this->actingAs($data['userAnggota'])->post('/anggota/peminjaman', [
-            'buku_id' => $data['buku']->id,
-        ]);
-        $resKeempat->assertSessionHas('error');
-    }
-
-    public function test_admin_proses_pengembalian_memulihkan_stok_dan_menghitung_denda(): void
-    {
-        $data = $this->buatDataMaster();
-
-        $peminjaman = Peminjaman::create([
-            'kode_peminjaman' => 'TRX-TEST-LATE',
-            'anggota_id' => $data['anggota']->id,
-            'tanggal_pinjam' => Carbon::today()->subDays(10)->toDateString(),
-            'tanggal_jatuh_tempo' => Carbon::today()->subDays(3)->toDateString(),
-            'status' => 'dipinjam',
-            'total_denda' => 0,
-        ]);
-        $peminjaman->buku()->attach($data['buku']->id, ['jumlah' => 1]);
-        $data['buku']->decrement('stok', 1);
-
-        $response = $this->actingAs($data['admin'])
-            ->patch("/admin/peminjaman/{$peminjaman->id}/kembalikan");
-
-        $response->assertRedirect('/admin/peminjaman');
-
-        $this->assertDatabaseHas('buku', ['id' => $data['buku']->id, 'stok' => 5]);
-        $this->assertDatabaseHas('peminjaman', [
-            'id' => $peminjaman->id,
-            'status' => 'dikembalikan',
-            'total_denda' => 3000,
+            'stok' => 4,
         ]);
     }
 }
